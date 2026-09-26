@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Academy Hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --fg: #020817;
+    --muted: #4b5563;
+    --indigo: #4f46e5;
+    --indigo-hover: #4338ca;
+  }
+
+  body {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    color: var(--fg);
+    background: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    min-height: 90svh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .hero__inner {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 128px 24px 64px;
+  }
+  .hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+
+  .robot   { grid-row: 1; justify-self: center; width: 168px; margin-bottom: -40px; }
+  h1       { grid-row: 2; }
+  .lede    { grid-row: 3; }
+  .actions { grid-row: 4; }
+
+  h1 {
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .lede {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  .btn:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+  .btn--primary { background: var(--indigo); color: #fff; box-shadow: inset 0 0 0 1px #4338ca, 0 1px 0 rgba(0,0,0,0.05); }
+  .btn--primary:hover { background: var(--indigo-hover); }
+  .btn--ghost { background: #fff; color: #111827; box-shadow: 0 0 0 1px rgba(17,24,39,0.1); }
+  .btn--ghost:hover { background: #f9fafb; }
+
+  @media (min-width: 640px) {
+    .hero__inner { padding: 144px 24px 80px; }
+    h1 { font-size: 42px; line-height: 1.2; }
+    .lede { font-size: 18px; line-height: 1.45; }
+    .robot { width: 224px; }
+  }
+
+  /* text left, robot right */
+  @media (min-width: 768px) {
+    .hero__inner { padding: 176px 32px 128px; }
+    .hero__grid {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+    }
+    h1       { grid-column: 1; grid-row: 1; }
+    .lede    { grid-column: 1; grid-row: 2; }
+    .actions { grid-column: 1; grid-row: 3; }
+    .robot   { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 100%; max-width: 300px; margin: 0; }
+  }
+  @media (min-width: 1024px) { .hero__inner { padding-inline: 56px; } }
+
+  /* wide: staggered diagonal — headline + CTAs top-left, robot centre (dropped to CTA level), paragraph bottom-right */
+  @media (min-width: 1280px) {
+    .hero__grid {
+      grid-template-columns: minmax(0, 1fr) 310px minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      column-gap: 40px;
+      row-gap: 24px;
+    }
+    .hero__copy { display: flex; flex-direction: column; gap: 28px; grid-column: 1; grid-row: 1; }
+    .robot { grid-column: 2; grid-row: 1; width: 272px; max-width: none; justify-self: center; margin: 112px 0 0; align-self: start; position: relative; left: 34px; }
+    .lede  { grid-column: 3; grid-row: 2; font-size: 19px; line-height: 1.45; }
+  }
+  @media (max-width: 1279px) { .hero__copy { display: contents; } }
+
+  /* ---------- Header ---------- */
+  .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 50;
+    width: 100%;
+    padding: 16px 0;
+    font-size: 14px;
+    transition: transform 0.3s;
+  }
+  .site-header.is-hidden { transform: translateY(-100%); }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 1600px;
+    min-height: 68px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .nav a, .nav button { border-radius: 6px; }
+  .nav a:focus-visible, .nav button:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+  .nav__logo { display: block; width: 30px; margin-right: 10px; flex-shrink: 0; }
+  .nav__logo svg { display: block; width: 100%; height: auto; }
+  .nav__link {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    color: #111827;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav__link:hover { color: #4f46e5; }
+  .nav__link svg { width: 14px; height: 14px; color: #d1d5db; }
+  .nav__end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .nav__login {
+    display: none;
+    min-width: 72px;
+    padding: 8px 24px;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #000;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    transition: background-color 0.3s;
+  }
+  .nav__login:hover { background: #f9fafb; }
+  .nav__menu {
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    color: #9ca3af;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .nav__menu:hover { color: #4b5563; }
+  .nav__menu svg { width: 24px; height: 24px; }
+
+  @media (min-width: 640px) { .nav__logo { width: 34px; } }
+  @media (min-width: 768px) { .nav { padding: 0 32px; } }
+  @media (min-width: 1024px) {
+    .nav { padding: 0 56px; }
+    .nav__link, .nav__login { display: flex; }
+    .nav__menu { display: none; }
+  }
+
+  /* ---------- Robot ---------- */
+  .robot svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .r-float { animation: float 4s ease-in-out infinite; }
+  .r-shadow{ transform-box: view-box; transform-origin: 120px 215px; animation: shadow 4s ease-in-out infinite, shadow-in 0.8s ease 0.6s backwards; }
+  @keyframes shadow-in { from { opacity: 0; } }
+
+  /* head, antenna and eyes are driven by JS (cursor tracking) */
+  .r-head  { transform-box: view-box; transform-origin: 121px 168px; }
+  .r-ant   { transform-box: view-box; transform-origin: 121.5px 38px; }
+  .r-body  { transform-box: view-box; transform-origin: 119px 259px; }
+  .r-face  { transform-box: view-box; transform-origin: 121.4px 103px; }
+
+  .r-dots, .r-happy { transition: opacity 0.15s; }
+  .r-happy { opacity: 0; }
+  .robot.is-happy .r-dots,  .robot.is-joy .r-dots  { opacity: 0; }
+  .robot.is-happy .r-happy, .robot.is-joy .r-happy { opacity: 1; }
+
+  .r-blink { transform-box: fill-box; transform-origin: center; transition: transform 0.07s ease-in; }
+  .robot.is-blinking .r-blink { transform: scaleY(0.1); }
+  .robot.is-winking .r-blink:nth-child(2) { transform: scaleY(0.1); }
+
+  /* sparkles for the idle "twinkle" gesture */
+  .r-spark { transform-box: fill-box; transform-origin: center; opacity: 0; transform: scale(0); }
+  .robot.is-twinkling .r-spark { animation: twinkle 1.2s ease-in-out both; }
+  .robot.is-twinkling .r-spark:nth-child(2) { animation-delay: 0.15s; }
+  .robot.is-twinkling .r-spark:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes twinkle {
+    0%   { opacity: 0; transform: scale(0) rotate(0deg); }
+    35%  { opacity: 1; transform: scale(1.15) rotate(45deg); }
+    60%  { opacity: 1; transform: scale(0.8) rotate(70deg); }
+    100% { opacity: 0; transform: scale(0) rotate(120deg); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+  @keyframes shadow {
+    0%, 100% { transform: scale(1);    opacity: 1; }
+    50%      { transform: scale(0.94); opacity: 0.8; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .robot * { animation: none !important; transition: none !important; }
+  }
+
+  /* ---------- Reveal on load ---------- */
+  .reveal {
+    animation: reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--d, 0s);
+  }
+  .reveal--down  { animation-name: reveal-down; }
+  .reveal--scale { animation-name: reveal-scale; animation-duration: 1.1s; }
+  @keyframes reveal       { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+  @keyframes reveal-down  { from { opacity: 0; transform: translateY(-8px); } }
+  @keyframes reveal-scale { from { opacity: 0; transform: translateY(12px) scale(0.92); filter: blur(4px); } }
+  @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav reveal reveal--down" aria-label="Main">
+      <a class="nav__logo" href="#" aria-label="Mercor home">
+        <svg viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M17.2634 9.27658L17.1638 17.6531C17.1638 17.6531 17.0692 18.4051 17.78 18.6852C18.4908 18.9653 21.1066 19.9982 21.1066 19.9982C21.1066 19.9982 21.4247 20.0406 21.7135 19.71C22.0014 19.3805 21.9632 19.0699 21.9632 18.6843V5.90181C21.9632 5.90181 22.3304 1.05204 18.5488 0.0775902C18.5488 0.0775902 16.4844 -0.444497 14.8883 1.2199C15.5227 1.55894 16.1327 2.15203 16.5609 3.16138C17.4491 5.25492 17.2634 9.27658 17.2634 9.27658H17.2634ZM14.8611 1.24852C14.8463 1.26425 14.8316 1.28004 14.8169 1.29618C14.8316 1.28011 14.8464 1.26425 14.8611 1.24852Z" fill="url(#logo0)"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M0.0133275 18.4885C0.0133275 18.4885 -0.173773 19.9432 0.864961 19.9633L4.15547 18.5355C4.15547 18.5355 4.82604 18.3099 4.78901 17.601C4.75204 16.892 4.56209 9.17724 4.56209 9.17724C4.56209 9.17724 3.1472 2.2537 0.907708 1.69287C0.492643 2.30338 0.271631 2.96674 0.153198 3.46378C0.0339216 3.96447 0.0129377 4.23972 0.00864999 4.7369C-0.0132434 7.28862 0.0133275 18.4885 0.0133275 18.4885Z" fill="url(#logo1)"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M4.56216 9.17735C4.56216 9.17735 6.88539 14.7443 7.99104 15.5866C7.99104 15.5866 10.4549 13.2241 10.9964 10.6378L8.37999 3.95256C8.37999 3.95256 6.86577 -0.305532 3.61535 0.0720441C2.27472 0.227759 1.43478 0.917777 0.907715 1.69298C3.14721 2.25381 4.56209 9.17735 4.56209 9.17735H4.56216Z" fill="url(#logo2)"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M7.99121 15.5866C9.09679 16.429 10.4824 17.1948 12.3841 16.5056C14.2857 15.8164 14.9638 14.2848 15.185 13.8101C15.4061 13.3353 17.2635 9.27664 17.2635 9.27664C17.2635 9.27664 17.4492 5.25506 16.561 3.16145C16.1328 2.1521 15.5227 1.55901 14.8884 1.21997C14.7916 1.32088 14.6965 1.42948 14.6037 1.54706C14.6037 1.54706 14.1953 2.05058 13.8846 2.91967C13.5738 3.78876 10.9966 10.6378 10.9966 10.6378C10.4552 13.2241 7.99128 15.5866 7.99128 15.5866L7.99121 15.5866Z" fill="url(#logo3)"/>
+          <defs>
+            <linearGradient id="logo0" x1="20.8423" y1="19.9999" x2="25.3182" y2="7.85001" gradientUnits="userSpaceOnUse"><stop stop-color="#5A4AFC"/><stop offset="1" stop-color="#8C8FFF"/></linearGradient>
+            <linearGradient id="logo1" x1="2.8706" y1="4.05993" x2="-4.66711" y2="9.91007" gradientUnits="userSpaceOnUse"><stop stop-color="#5A4AFC"/><stop offset="1" stop-color="#8C8FFF"/></linearGradient>
+            <linearGradient id="logo2" x1="9.93859" y1="13.5589" x2="3.47594" y2="6.08284" gradientUnits="userSpaceOnUse"><stop stop-color="#5A4AFC"/><stop offset="1" stop-color="#8C8FFF"/></linearGradient>
+            <linearGradient id="logo3" x1="16.7471" y1="3.76824" x2="8.14408" y2="13.9023" gradientUnits="userSpaceOnUse"><stop stop-color="#5A4AFC"/><stop offset="1" stop-color="#8C8FFF"/></linearGradient>
+          </defs>
+        </svg>
+      </a>
+      <a class="nav__link" href="#">Research<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+      <a class="nav__link" href="#">Enterprise<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+      <a class="nav__link" href="#">Experts<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+      <a class="nav__link" href="#">Company<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+      <div class="nav__end">
+        <a class="nav__login" href="#">Log in</a>
+        <button class="nav__menu" type="button" aria-label="Open menu">
+          <svg viewBox="0 0 512 512" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="48" d="M88 152h336M88 256h336M88 360h336"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero__inner">
+      <div class="hero__grid">
+
+        <div class="robot reveal reveal--scale" style="--d: 0.25s" aria-hidden="true">
+          <svg viewBox="0 0 374 361" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g class="r-shadow">
+<g opacity="0.35">
+<rect width="126.888" height="237.897" transform="matrix(-0.866025 0.5 -0.866025 -0.5 373.556 297.201)" fill="url(#paint0_linear_4755_16588)" style="mix-blend-mode:multiply"/>
+</g>
+<g filter="url(#filter0_f_4755_16588)" style="mix-blend-mode:multiply">
+<circle cx="68.8466" cy="68.8466" r="68.8466" transform="matrix(0.866025 -0.5 0.866025 0.5 0 211.285)" fill="#8382FC"/>
+</g>
+</g>
+<g class="r-float">
+<g class="r-body">
+<path d="M119.178 126.53C130.218 126.53 141.151 128.704 151.35 132.928C161.549 137.153 170.816 143.346 178.623 151.152C186.429 158.958 192.621 168.226 196.846 178.426C200.963 188.365 203.133 199.001 203.241 209.754C203.621 222.555 195.349 235.364 178.568 245.053C162.153 254.529 140.658 259.26 119.178 259.26C97.6985 259.26 76.203 254.529 59.7886 245.053C43.0006 235.36 34.7297 222.544 35.1167 209.738C35.2264 198.99 37.396 188.361 41.5112 178.426C45.736 168.226 51.9286 158.958 59.7349 151.152C67.5411 143.346 76.8081 137.153 87.0073 132.928C97.2066 128.704 108.139 126.53 119.178 126.53Z" fill="url(#paint1_radial_4755_16588)"/>
+<path d="M119.178 126.53C130.218 126.53 141.151 128.704 151.35 132.928C161.549 137.153 170.816 143.346 178.623 151.152C186.429 158.958 192.621 168.226 196.846 178.426C200.963 188.365 203.133 199.001 203.241 209.754C203.621 222.555 195.349 235.364 178.568 245.053C162.153 254.529 140.658 259.26 119.178 259.26C97.6985 259.26 76.203 254.529 59.7886 245.053C43.0006 235.36 34.7297 222.544 35.1167 209.738C35.2264 198.99 37.396 188.361 41.5112 178.426C45.736 168.226 51.9286 158.958 59.7349 151.152C67.5411 143.346 76.8081 137.153 87.0073 132.928C97.2066 128.704 108.139 126.53 119.178 126.53Z" fill="url(#paint2_radial_4755_16588)"/>
+<path d="M119.178 126.53C130.218 126.53 141.151 128.704 151.35 132.928C161.549 137.153 170.816 143.346 178.623 151.152C186.429 158.958 192.621 168.226 196.846 178.426C200.963 188.365 203.133 199.001 203.241 209.754C203.621 222.555 195.349 235.364 178.568 245.053C162.153 254.529 140.658 259.26 119.178 259.26C97.6985 259.26 76.203 254.529 59.7886 245.053C43.0006 235.36 34.7297 222.544 35.1167 209.738C35.2264 198.99 37.396 188.361 41.5112 178.426C45.736 168.226 51.9286 158.958 59.7349 151.152C67.5411 143.346 76.8081 137.153 87.0073 132.928C97.2066 128.704 108.139 126.53 119.178 126.53Z" fill="url(#paint3_radial_4755_16588)"/>
+<path d="M119.178 126.53C130.218 126.53 141.151 128.704 151.35 132.928C161.549 137.153 170.816 143.346 178.623 151.152C186.429 158.958 192.621 168.226 196.846 178.426C200.963 188.365 203.133 199.001 203.241 209.754C203.621 222.555 195.349 235.364 178.568 245.053C162.153 254.529 140.658 259.26 119.178 259.26C97.6985 259.26 76.203 254.529 59.7886 245.053C43.0006 235.36 34.7297 222.544 35.1167 209.738C35.2264 198.99 37.396 188.361 41.5112 178.426C45.736 168.226 51.9286 158.958 59.7349 151.152C67.5411 143.346 76.8081 137.153 87.0073 132.928C97.2066 128.704 108.139 126.53 119.178 126.53Z" stroke="#E1E0FB" stroke-width="0.58099" stroke-linejoin="round"/>
+<path d="M119.178 126.53C130.218 126.53 141.151 128.704 151.35 132.928C161.549 137.153 170.816 143.346 178.623 151.152C186.429 158.958 192.621 168.226 196.846 178.426C200.963 188.365 203.133 199.001 203.241 209.754C203.621 222.555 195.349 235.364 178.568 245.053C162.153 254.529 140.658 259.26 119.178 259.26C97.6985 259.26 76.203 254.529 59.7886 245.053C43.0006 235.36 34.7297 222.544 35.1167 209.738C35.2264 198.99 37.396 188.361 41.5112 178.426C45.736 168.226 51.9286 158.958 59.7349 151.152C67.5411 143.346 76.8081 137.153 87.0073 132.928C97.2066 128.704 108.139 126.53 119.178 126.53Z" stroke="#E1E0FB" stroke-width="0.58099" stroke-linejoin="round"/>
+</g>
+<g class="r-head">
+<g class="r-ant">
+<path d="M116.328 24.6822C116.328 18.008 118.658 12.5976 121.533 12.5976C124.408 12.5976 126.738 18.008 126.738 24.6822V76.7895C126.738 83.4636 124.788 85.5777 121.913 85.5777C119.039 85.5777 116.328 83.4636 116.328 76.7895V24.6822Z" fill="url(#paint4_linear_4755_16588)"/>
+<circle cx="12.5966" cy="12.5966" r="12.5966" transform="matrix(1 0 0 -1 108.934 25.1931)" fill="url(#paint5_linear_4755_16588)"/>
+</g>
+<g class="r-ears">
+<rect x="8.67285" y="78.2182" width="15.0451" height="49.7156" rx="7.52256" fill="url(#paint6_linear_4755_16588)"/>
+<rect x="219.158" y="78.2182" width="15.0451" height="49.7156" rx="7.52256" fill="url(#paint7_linear_4755_16588)"/>
+</g>
+<rect x="-0.290495" y="0.290495" width="196.016" height="130.613" rx="43.593" transform="matrix(1 0 0 -1 23.7207 168.638)" fill="url(#paint8_linear_4755_16588)" stroke="#E1E0FB" stroke-width="0.58099" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="r-ears-front" style="opacity:0">
+<rect x="8.67285" y="78.2182" width="15.0451" height="49.7156" rx="7.52256" fill="url(#paint6_linear_4755_16588)"/>
+<rect x="219.158" y="78.2182" width="15.0451" height="49.7156" rx="7.52256" fill="url(#paint7_linear_4755_16588)"/>
+</g>
+<g class="r-face">
+<rect width="147.385" height="78.7289" rx="15.797" transform="matrix(1 0 0 -1 47.7427 142.409)" fill="url(#paint9_linear_4755_16588)"/>
+<g class="r-sparkles" fill="#fff"><path class="r-spark" d="M101 75Q101 82 108 82Q101 82 101 89Q101 82 94 82Q101 82 101 75Z"/><path class="r-spark" d="M179 79Q179 84 184 84Q179 84 179 89Q179 84 174 84Q179 84 179 79Z"/><path class="r-spark" d="M64 120Q64 124 68 124Q64 124 64 128Q64 124 60 124Q64 124 64 120Z"/></g>
+<g class="r-look">
+<g class="r-dots">
+<g transform="scale(1.31820)">
+<g class="r-blink"><circle cx="9.55588" cy="9.55588" r="9.72707" transform="matrix(1 0 0 -1 52.5176 87.7241)" fill="url(#paint10_linear_4685_8702)" stroke="url(#paint11_linear_4685_8702)" stroke-width="0.342379"/></g>
+<g class="r-blink"><circle cx="9.55588" cy="9.55588" r="9.72707" transform="matrix(1 0 0 -1 111.533 87.7241)" fill="url(#paint12_linear_4685_8702)" stroke="url(#paint13_linear_4685_8702)" stroke-width="0.342379"/></g>
+</g>
+</g>
+<g class="r-happy" opacity="0">
+<mask id="path-10-outside-1_4755_16588" maskUnits="userSpaceOnUse" x="63.9619" y="94.2378" width="39" height="21" fill="black">
+<rect fill="white" x="63.9619" y="94.2378" width="39" height="21"/>
+<path d="M99.5288 113.792C100.812 113.792 101.868 112.748 101.707 111.474C101.195 107.437 99.3585 103.658 96.4502 100.75C92.991 97.2903 88.2993 95.347 83.4073 95.347C78.5153 95.347 73.8236 97.2903 70.3644 100.75C67.4562 103.658 65.6194 107.437 65.1081 111.474C64.9468 112.748 66.0024 113.792 67.2859 113.792H68.1716C69.4551 113.792 70.4743 112.744 70.7041 111.481C71.1709 108.915 72.4079 106.532 74.2773 104.662C76.6987 102.241 79.9829 100.881 83.4073 100.881C86.8317 100.881 90.1159 102.241 92.5373 104.662C94.4067 106.532 95.6437 108.915 96.1106 111.481C96.3403 112.744 97.3596 113.792 98.6431 113.792H99.5288Z"/>
+</mask>
+<path d="M99.5288 113.792C100.812 113.792 101.868 112.748 101.707 111.474C101.195 107.437 99.3585 103.658 96.4502 100.75C92.991 97.2903 88.2993 95.347 83.4073 95.347C78.5153 95.347 73.8236 97.2903 70.3644 100.75C67.4562 103.658 65.6194 107.437 65.1081 111.474C64.9468 112.748 66.0024 113.792 67.2859 113.792H68.1716C69.4551 113.792 70.4743 112.744 70.7041 111.481C71.1709 108.915 72.4079 106.532 74.2773 104.662C76.6987 102.241 79.9829 100.881 83.4073 100.881C86.8317 100.881 90.1159 102.241 92.5373 104.662C94.4067 106.532 95.6437 108.915 96.1106 111.481C96.3403 112.744 97.3596 113.792 98.6431 113.792H99.5288Z" fill="url(#paint10_linear_4755_16588)"/>
+<path d="M99.5288 113.792C100.812 113.792 101.868 112.748 101.707 111.474C101.195 107.437 99.3585 103.658 96.4502 100.75C92.991 97.2903 88.2993 95.347 83.4073 95.347C78.5153 95.347 73.8236 97.2903 70.3644 100.75C67.4562 103.658 65.6194 107.437 65.1081 111.474C64.9468 112.748 66.0024 113.792 67.2859 113.792H68.1716C69.4551 113.792 70.4743 112.744 70.7041 111.481C71.1709 108.915 72.4079 106.532 74.2773 104.662C76.6987 102.241 79.9829 100.881 83.4073 100.881C86.8317 100.881 90.1159 102.241 92.5373 104.662C94.4067 106.532 95.6437 108.915 96.1106 111.481C96.3403 112.744 97.3596 113.792 98.6431 113.792H99.5288Z" stroke="url(#paint11_linear_4755_16588)" stroke-width="1.16198" mask="url(#path-10-outside-1_4755_16588)"/>
+<mask id="path-11-outside-2_4755_16588" maskUnits="userSpaceOnUse" x="135.516" y="94.2378" width="39" height="21" fill="black">
+<rect fill="white" x="135.516" y="94.2378" width="39" height="21"/>
+<path d="M171.083 113.792C172.366 113.792 173.422 112.748 173.261 111.474C172.749 107.437 170.913 103.658 168.004 100.75C164.545 97.2903 159.854 95.347 154.962 95.347C150.069 95.347 145.378 97.2903 141.919 100.75C139.01 103.658 137.174 107.437 136.662 111.474C136.501 112.748 137.557 113.792 138.84 113.792H139.726C141.009 113.792 142.028 112.744 142.258 111.481C142.725 108.915 143.962 106.532 145.832 104.662C148.253 102.241 151.537 100.881 154.962 100.881C158.386 100.881 161.67 102.241 164.092 104.662C165.961 106.532 167.198 108.915 167.665 111.481C167.895 112.744 168.914 113.792 170.197 113.792H171.083Z"/>
+</mask>
+<path d="M171.083 113.792C172.366 113.792 173.422 112.748 173.261 111.474C172.749 107.437 170.913 103.658 168.004 100.75C164.545 97.2903 159.854 95.347 154.962 95.347C150.069 95.347 145.378 97.2903 141.919 100.75C139.01 103.658 137.174 107.437 136.662 111.474C136.501 112.748 137.557 113.792 138.84 113.792H139.726C141.009 113.792 142.028 112.744 142.258 111.481C142.725 108.915 143.962 106.532 145.832 104.662C148.253 102.241 151.537 100.881 154.962 100.881C158.386 100.881 161.67 102.241 164.092 104.662C165.961 106.532 167.198 108.915 167.665 111.481C167.895 112.744 168.914 113.792 170.197 113.792H171.083Z" fill="url(#paint12_linear_4755_16588)"/>
+<path d="M171.083 113.792C172.366 113.792 173.422 112.748 173.261 111.474C172.749 107.437 170.913 103.658 168.004 100.75C164.545 97.2903 159.854 95.347 154.962 95.347C150.069 95.347 145.378 97.2903 141.919 100.75C139.01 103.658 137.174 107.437 136.662 111.474C136.501 112.748 137.557 113.792 138.84 113.792H139.726C141.009 113.792 142.028 112.744 142.258 111.481C142.725 108.915 143.962 106.532 145.832 104.662C148.253 102.241 151.537 100.881 154.962 100.881C158.386 100.881 161.67 102.241 164.092 104.662C165.961 106.532 167.198 108.915 167.665 111.481C167.895 112.744 168.914 113.792 170.197 113.792H171.083Z" stroke="url(#paint13_linear_4755_16588)" stroke-width="1.16198" mask="url(#path-11-outside-2_4755_16588)"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_4755_16588" x="32.6023" y="160.279" width="173.287" height="102.012" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="1.16198" result="effect1_foregroundBlur_4755_16588"/>
+</filter>
+<linearGradient id="paint0_linear_4755_16588" x1="40.2384" y1="277.479" x2="50.9174" y2="62.8234" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6666FA"/>
+<stop offset="1" stop-color="#6666FA" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="paint1_radial_4755_16588" cx="0" cy="0" r="1" gradientTransform="matrix(-100.632 -44.4828 65.9104 -101.092 195.883 219.774)" gradientUnits="userSpaceOnUse">
+<stop offset="0.0817308" stop-color="#BBB7F7"/>
+<stop offset="0.913462" stop-color="#FBF9FD"/>
+</radialGradient>
+<radialGradient id="paint2_radial_4755_16588" cx="0" cy="0" r="1" gradientTransform="matrix(188.101 141.855 -277.043 251.365 62.8289 135.915)" gradientUnits="userSpaceOnUse">
+<stop offset="0.14805" stop-color="#FBF9FD"/>
+<stop offset="0.918269" stop-color="#BBB7F7"/>
+</radialGradient>
+<radialGradient id="paint3_radial_4755_16588" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(122.374 164.935) rotate(101.616) scale(40.493 124.346)">
+<stop stop-color="#BDBDFB"/>
+<stop offset="0.883744" stop-color="#BDBDFB" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="paint4_linear_4755_16588" x1="115.445" y1="63.2984" x2="126.737" y2="63.1905" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F0EFFD"/>
+<stop offset="0.536811" stop-color="#BBB7F7"/>
+</linearGradient>
+<linearGradient id="paint5_linear_4755_16588" x1="17.9358" y1="12.5966" x2="12.5966" y2="25.1931" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5A4AFC"/>
+<stop offset="1" stop-color="#8C8FFF"/>
+</linearGradient>
+<linearGradient id="paint6_linear_4755_16588" x1="16.1954" y1="172.353" x2="55.2791" y2="156.947" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5A4AFC"/>
+<stop offset="1" stop-color="#8C8FFF"/>
+</linearGradient>
+<linearGradient id="paint7_linear_4755_16588" x1="226.68" y1="172.353" x2="265.764" y2="156.947" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5A4AFC"/>
+<stop offset="1" stop-color="#8C8FFF"/>
+</linearGradient>
+<linearGradient id="paint8_linear_4755_16588" x1="176.742" y1="81.1831" x2="85.5795" y2="138.058" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D8D9FB"/>
+<stop offset="1" stop-color="#EFEEFD"/>
+</linearGradient>
+<linearGradient id="paint9_linear_4755_16588" x1="86.37" y1="61.581" x2="133.092" y2="-23.8081" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5A4AFC"/>
+<stop offset="1" stop-color="#8C8FFF"/>
+</linearGradient>
+<linearGradient id="paint10_linear_4755_16588" x1="72.4256" y1="127.995" x2="80.319" y2="93.1971" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F1FD"/>
+<stop offset="1" stop-color="#D2D6FF"/>
+</linearGradient>
+<linearGradient id="paint11_linear_4755_16588" x1="64.9619" y1="132.238" x2="74.9717" y2="99.9143" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#CAC7F9"/>
+</linearGradient>
+<linearGradient id="paint12_linear_4755_16588" x1="143.98" y1="127.995" x2="151.873" y2="93.1971" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F1FD"/>
+<stop offset="1" stop-color="#D2D6FF"/>
+</linearGradient>
+<linearGradient id="paint13_linear_4755_16588" x1="136.516" y1="132.238" x2="146.526" y2="99.9143" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#CAC7F9"/>
+</linearGradient>
+<linearGradient id="paint10_linear_4685_8702" x1="3.86668" y1="2.198" x2="7.95595" y2="20.2255" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F1FD"/>
+<stop offset="1" stop-color="#D2D6FF"/>
+</linearGradient>
+<linearGradient id="paint11_linear_4685_8702" x1="0" y1="0" x2="5.18569" y2="16.7456" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#CAC7F9"/>
+</linearGradient>
+<linearGradient id="paint12_linear_4685_8702" x1="3.86668" y1="2.198" x2="7.95595" y2="20.2255" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F1FD"/>
+<stop offset="1" stop-color="#D2D6FF"/>
+</linearGradient>
+<linearGradient id="paint13_linear_4685_8702" x1="0" y1="0" x2="5.18569" y2="16.7456" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#CAC7F9"/>
+</linearGradient>
+</defs>
+</svg>
+        </div>
+
+        <div class="hero__copy">
+          <h1 class="reveal" style="--d: 0.1s">Learn the skills that power the AI economy</h1>
+          <div class="actions reveal" style="--d: 0.3s">
+            <a class="btn btn--primary" href="#">Start the course</a>
+            <a class="btn btn--ghost" href="#how-it-works">Learn more</a>
+          </div>
+        </div>
+
+        <p class="lede reveal" style="--d: 0.45s">Mercor Academy is our platform for free, self-paced certifications that teach you how to leverage today’s AI tools. Each earns a certification, and no experience is required.</p>
+
+      </div>
+    </div>
+  </section>
+<script>
+  (() => {
+    const robot = document.querySelector('.robot');
+    const svg   = robot.querySelector('svg');
+    const head  = robot.querySelector('.r-head');
+    const ant   = robot.querySelector('.r-ant');
+    const eyes  = robot.querySelector('.r-look');
+    const face  = robot.querySelector('.r-face');
+    const ears  = robot.querySelector('.r-ears');
+    const body  = robot.querySelector('.r-body');
+    const [earL, earR] = robot.querySelectorAll('.r-ears rect');
+    const earsFront = robot.querySelector('.r-ears-front');
+    const [earLF, earRF] = earsFront.querySelectorAll('rect');
+    // ear pads: centre x in viewBox, and centre y for scaling about the pad
+    [[earL, 16.2], [earLF, 16.2], [earR, 226.7], [earRF, 226.7]].forEach(([el, x]) => {
+      el.style.transformBox = 'view-box';
+      el.style.transformOrigin = `${x}px 103px`;
+    });
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // --- random blinking ---
+    const blink = () => {
+      robot.classList.add('is-blinking');
+      setTimeout(() => robot.classList.remove('is-blinking'), 130);
+    };
+    const scheduleBlink = () => {
+      setTimeout(() => {
+        blink();
+        if (Math.random() < 0.25) setTimeout(blink, 260); // occasional double blink
+        scheduleBlink();
+      }, 1800 + Math.random() * 3800);
+    };
+    scheduleBlink();
+
+    // --- happy eyes when hovering the robot or a CTA ---
+    const ctas = document.querySelectorAll('.actions .btn');
+    const happyOn  = () => robot.classList.add('is-happy');
+    const happyOff = () => robot.classList.remove('is-happy');
+    [robot, ...ctas].forEach(el => {
+      el.addEventListener('pointerenter', happyOn);
+      el.addEventListener('pointerleave', happyOff);
+    });
+
+    if (reduced) return;
+
+    // --- cursor tracking ---
+    let pointer = null, lastMove = 0;
+    addEventListener('pointermove', e => { pointer = { x: e.clientX, y: e.clientY }; lastMove = performance.now(); }, { passive: true });
+    document.addEventListener('pointerleave', () => { lastMove = 0; });
+    const isTracking = now => pointer && now - lastMove < 2500;
+
+    // --- idle gestures: played sparingly while the cursor is still ---
+    const flash = (cls, ms) => { robot.classList.add(cls); setTimeout(() => robot.classList.remove(cls), ms); };
+    let gesture = null; // { type, start, dur, dir }
+    const GESTURES = {
+      nod:     { dur: 1100 },
+      tilt:    { dur: 1900, enter: () => flash('is-joy', 1700) },
+      wink:    { dur: 700,  enter: () => setTimeout(() => flash('is-winking', 220), 150) },
+      twinkle: { dur: 1300, enter: () => { flash('is-joy', 1400); flash('is-twinkling', 1500); } },
+    };
+    const scheduleGesture = () => {
+      setTimeout(() => {
+        const now = performance.now();
+        if (!isTracking(now) && !robot.classList.contains('is-happy') && !document.hidden && spinAngle(now) === null) {
+          const types = Object.keys(GESTURES);
+          const type = types[Math.floor(Math.random() * types.length)];
+          gesture = { type, start: now, dur: GESTURES[type].dur, dir: Math.random() < 0.5 ? -1 : 1 };
+          GESTURES[type].enter?.();
+        }
+        scheduleGesture();
+      }, 3500 + Math.random() * 3500);
+    };
+    scheduleGesture();
+
+    // --- small happy nod when a CTA is hovered (once per hover) ---
+    const wiggle = () => { gesture = { type: 'wiggle', start: performance.now(), dur: 900, dir: 1, keep: true }; };
+    ctas.forEach(btn => btn.addEventListener('pointerenter', wiggle));
+
+    const ease = u => u * u * (3 - 2 * u);
+    // 0 → 1 → hold → 0 envelope
+    const hold = (u, inn = 0.2, out = 0.3) => ease(Math.min(1, u / inn, (1 - u) / out));
+
+    const gestureOffsets = now => {
+      const o = { p: 0, r: 0, y: 0, b: 0 };
+      if (!gesture) return o;
+      const u = (now - gesture.start) / gesture.dur;
+      if (u >= 1) { gesture = null; return o; }
+      switch (gesture.type) {
+        case 'nod':     o.p = 0.6 * Math.sin(u * Math.PI * 4) * Math.sin(u * Math.PI); break;
+        case 'tilt':    o.r = gesture.dir * 13 * hold(u); o.p = -0.15 * hold(u); break;
+        case 'wink':    o.r = 6 * hold(u, 0.25, 0.35); break;
+        case 'wiggle':  o.p = 0.4 * Math.sin(u * Math.PI * 4) * (1 - u); o.y = 1.5 * Math.sin(u * Math.PI * 4) * (1 - u); break; // happy up-down nod
+        case 'shake':   o.r = gesture.dir * 7 * Math.sin(u * Math.PI * 4) * (1 - u); break;
+        case 'twinkle': o.y = -5 * Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI); o.p = -0.2 * hold(u); break;
+      }
+      return o;
+    };
+
+    const clamp = (v, m = 1) => Math.max(-m, Math.min(m, v));
+
+    // --- intro: the head turns ~100° to face front. The artwork is flat, so the turn is faked
+    // per part: the screen slides across the head and squeezes as it rounds the side (hidden
+    // while at the back), and the ears orbit behind the head, swapping sides.
+    const INTRO_DELAY = 300, INTRO_DUR = 1200;
+    const introStart = performance.now() + INTRO_DELAY;
+    const EAR_R = 105.3;                  // ear centre distance from head centre (viewBox units)
+    const HEAD_R = 98, FACE_HALF = 73.7;  // head half-width, screen half-width
+    const FACE_ARC = Math.asin(FACE_HALF / HEAD_R); // half-angle the screen covers on the head
+    const cl = a => Math.max(-Math.PI / 2, Math.min(Math.PI / 2, a));
+    const introAngle = now => {
+      const u = (now - introStart) / INTRO_DUR;
+      if (u >= 1) return null;
+      const e = 1 - Math.pow(1 - Math.max(0, u), 3); // ease-out
+      return -0.55 * Math.PI * (1 - e); // ~100° turn: starts just past side-on, ends facing front
+    };
+    let introDone = false;
+
+    // --- click the robot: full 360° spin (same faux-3D turn, eased in and out) ---
+    const SPIN_DUR = 1300;
+    let spinStart = -Infinity;
+    const spinAngle = now => {
+      const u = (now - spinStart) / SPIN_DUR;
+      if (u < 0 || u >= 1) return null;
+      const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; // ease-in-out
+      return 2 * Math.PI * e;
+    };
+    robot.style.cursor = 'pointer';
+    robot.addEventListener('click', () => {
+      const now = performance.now();
+      if (introAngle(now) !== null || spinAngle(now) !== null) return;
+      spinStart = now;
+      gesture = null;
+      flash('is-joy', SPIN_DUR + 300);
+    });
+    let wasTurning = false;
+
+    // --- click on empty page space: a quick side-to-side head shake ---
+    document.addEventListener('click', e => {
+      if (e.target.closest('a, button, input, textarea, select, label, .robot')) return;
+      const now = performance.now();
+      if (introAngle(now) !== null || spinAngle(now) !== null) return;
+      gesture = { type: 'shake', start: now, dur: 800, dir: Math.random() < 0.5 ? -1 : 1, keep: true };
+    });
+    const cur = { x: 0, y: 0 };
+    let antAngle = 0, antVel = 0, prevRot = 0;
+
+    const tick = now => {
+      let tx, ty;
+      if (isTracking(now)) {
+        if (gesture && !gesture.keep) gesture = null;
+        // head centre in screen space (viewBox 374x361, head centre ≈ 121,103)
+        const r = svg.getBoundingClientRect();
+        const cx = r.left + r.width * (121 / 374);
+        const cy = r.top  + r.height * (103 / 361);
+        tx = clamp((pointer.x - cx) / (innerWidth * 0.45));
+        ty = clamp((pointer.y - cy) / (innerHeight * 0.45));
+      } else {
+        // idle: gently look around (calmer while a gesture plays)
+        const t = now / 1000, k = gesture ? 0.3 : 1;
+        tx = k * (0.45 * Math.sin(t * 0.55) + 0.15 * Math.sin(t * 1.3));
+        ty = k * 0.25 * Math.sin(t * 0.8 + 1);
+      }
+
+      // hold the gaze centred until the intro turn lands, then ease toward the cursor
+      if (introAngle(now) !== null) tx = ty = 0;
+
+      cur.x += (tx - cur.x) * 0.08;
+      cur.y += (ty - cur.y) * 0.08;
+      const g = gestureOffsets(now);
+
+      // pitch (looking up/down) is faked with parallax + foreshortening:
+      // the front face travels further than the outline, everything squashes a touch,
+      // the ears sit near the pivot and barely move, the antenna shortens as it leans.
+      const p = cur.y + g.p, ap = Math.abs(p);
+      const rot = cur.x * 10 + g.r;
+      head.style.transform = `translate(${cur.x * 8}px, ${p * 3 + g.y}px) rotate(${rot}deg) scaleY(${1 - ap * 0.04})`;
+      // the screen slides toward the head edge it's facing (≈24 units of margin on each side)
+      const ia = introAngle(now), sa = spinAngle(now);
+      // during a click spin, start from wherever the gaze currently points so there's no jump
+      // (tracking puts the screen at cur.x*17; on the cylinder that's HEAD_R·cos(FACE_ARC)·sin(a))
+      const th = ia !== null ? ia
+               : sa !== null ? sa + Math.asin(clamp(cur.x * 17 / (HEAD_R * Math.cos(FACE_ARC))))
+               : null;
+      if (th !== null) {
+        wasTurning = true;
+        const c = Math.cos(th);
+        // treat the head as a cylinder: project the screen's two edges, clipped to the visible half
+        const a = ((th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; // wrap to [-π, π]
+        const l = HEAD_R * Math.sin(cl(a - FACE_ARC)), r = HEAD_R * Math.sin(cl(a + FACE_ARC));
+        const w = Math.max(r - l, 0.001);
+        face.style.transform = `translate(${(l + r) / 2}px, ${p * 16}px) scale(${w / (2 * FACE_HALF)}, 1)`;
+        face.style.opacity = w > 1 ? 1 : 0;
+        eyes.style.transform = '';
+        // ears sit ±90° from the screen on the same cylinder: slide around it, widen as the
+        // pad turns toward you, and draw in front of the head only while on the near side
+        earsFront.style.opacity = 1;
+        [[earR, earRF, th + Math.PI / 2, EAR_R], [earL, earLF, th - Math.PI / 2, -EAR_R]].forEach(([back, fr, psi, home]) => {
+          const x = EAR_R * Math.sin(psi), z = Math.cos(psi);
+          const t = `translateX(${x - home}px) scaleX(${1 + 0.8 * Math.abs(z)})`;
+          back.style.transform = fr.style.transform = t;
+          fr.style.opacity = z > 0 ? 1 : 0;
+        });
+      } else {
+        if (wasTurning) {
+          wasTurning = false;
+          face.style.opacity = earL.style.transform = earR.style.transform = '';
+          earsFront.style.opacity = 0;
+        }
+        if (!introDone) {
+          introDone = true;
+          setTimeout(blink, 250); // little "hello" blink once it faces you
+        }
+        face.style.transform = `translate(${cur.x * 17}px, ${p * 16}px) scale(${1 - Math.abs(cur.x) * 0.06}, ${1 - ap * 0.08})`;
+        eyes.style.transform = `translate(${cur.x * 7}px, ${p * 3}px)`;
+      }
+      ears.style.transform = `translateY(${p * 2}px)`;
+      body.style.transform = `rotate(${g.b}deg)`;
+
+      // antenna: damped spring that lags behind head rotation
+      antVel += (-(rot - prevRot) * 26 - antAngle) * 0.12;
+      antVel *= 0.82;
+      antAngle += antVel;
+      prevRot = rot;
+      ant.style.transform = `translateY(${p * 2}px) rotate(${antAngle}deg) scaleY(${1 - ap * 0.15})`;
+
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>
