@@ -240,7 +240,7 @@
   }
 
   /* CTA cheer: confetti burst from the robot's head */
-  .robot { position: relative; }
+  .robot { position: relative; user-select: none; -webkit-user-select: none; } /* no text selection on double click */
   .r-confetti { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .r-confetti i { position: absolute; display: block; border-radius: 1.5px; will-change: transform, opacity; }
 
@@ -248,7 +248,14 @@
   .r-wheels { transform-box: view-box; transform-origin: 119px 240px; transform: translateY(-16px) scale(0.5); opacity: 0;
               transition: transform 0.3s cubic-bezier(.3,1.6,.5,1), opacity 0.15s; }
   .robot.is-driving .r-wheels { transform: none; opacity: 1; }
-  .robot.is-driving .r-float  { animation-play-state: paused; }
+  /* on wheels the robot stops floating and rises so the wheels rest on the shadow; the shadow stays
+     flat on the ground (only the robot above it leans and bumps) */
+  .robot.is-driving { z-index: 2; }
+  .robot.is-driving .r-float, .robot.is-landing .r-float {
+    animation: none; transform-box: view-box; transform-origin: 119px 276px; transition: transform 0.3s ease;
+  }
+  .robot.is-driving .r-float  { transform: translateY(-14px); }
+  .robot.is-driving .r-shadow, .robot.is-landing .r-shadow { animation: none; }
   .robot.is-driving .r-dots   { opacity: 0; }
   .robot.is-driving .r-happy  { opacity: 1; }
 
@@ -649,28 +656,32 @@
       noise.onended = () => out.disconnect();
     };
 
-    // --- dizzy: spiral eyes and a woozy, circling head (after every 4th click spin) ---
+    // --- dizzy: spiral eyes and a woozy, circling head (after two spins in a row) ---
     const DIZZY_DUR = 2600;
-    let dizzyUntil = -Infinity, clickStreak = 0, lastClick = -Infinity;
+    let dizzyUntil = -Infinity;
     const isDizzy = now => now < dizzyUntil;
 
-    // --- drive: three quick clicks → wheels pop out and it rolls left/right after the cursor for a
+    // --- drive: double click → wheels pop out and it rolls left/right after the cursor for a
     // few seconds, then drives home and tucks the wheels away ---
     const WHEELS_IN = 350, DRIVE_DUR = 6000, WHEEL_R = 18;
     let drivePending = false, driving = false, driveStart = -Infinity;
     let driveX = 0, driveV = 0, wheelAngle = 0;
     const isStunt = now => isDizzy(now) || driving;
+    const floatG = svg.querySelector('.r-float');
+    const DRIVE_LIFT = 14; // viewBox units the robot rises onto its wheels (matches the CSS)
     const startDrive = now => {
       driving = true;
       driveStart = now;
       driveX = driveV = 0;
       gesture = null;
+      robot.classList.remove('is-landing');
       robot.classList.add('is-driving');
     };
     // taps (touch) don't send pointermove, so remember where they land too
     addEventListener('pointerdown', e => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
 
-    // every 4th click spin ends in a dizzy spell
+    // a second spin started soon after the first one ends (within SPIN_CHAIN_MS) makes it dizzy
+    const SPIN_CHAIN_MS = 1500;
     let spinCount = 0, dizzyAfterSpin = false;
     const swirl = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     swirl.setAttribute('class', 'r-swirl');
@@ -704,25 +715,31 @@
       if (e.target.closest('.r-ant-hit')) return; // antenna has its own poke
       const now = performance.now();
       if (introAngle(now) !== null || isStunt(now) || drivePending) return;
-      // only rapid clicks (≤ 450ms apart) build the streak, so clicking again after each spin
-      // finishes just spins again
-      clickStreak = now - lastClick < 450 ? clickStreak + 1 : 1;
-      lastClick = now;
-      if (clickStreak >= 3) {
-        clickStreak = 0;
-        drivePending = true;   // kicks in once the current spin finishes (see tick)
-        dizzyAfterSpin = false; // the wheels take priority over a dizzy spell…
-        spinCount = 0;          // …and the streak's opening spin doesn't count toward one
+      // a second click within DBL_MS is a double click → wheels; a single click waits that beat
+      // to be sure, then spins
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = 0;
+        drivePending = true;    // kicks in right away, or once a running spin finishes (see tick)
+        dizzyAfterSpin = false; // the wheels take priority over a dizzy spell
         return;
       }
-      if (spinAngle(now) !== null) return;
+      clickTimer = setTimeout(() => { clickTimer = 0; spin(); }, DBL_MS);
+    });
+    const DBL_MS = 250;
+    let clickTimer = 0;
+    const spin = () => {
+      const now = performance.now();
+      if (spinAngle(now) !== null || isStunt(now) || drivePending) return;
+      spinCount = now - (spinStart + SPIN_DUR) < SPIN_CHAIN_MS ? spinCount + 1 : 1;
+      dizzyAfterSpin = spinCount >= 2;
+      if (dizzyAfterSpin) spinCount = 0;
       spinStart = now;
-      dizzyAfterSpin = ++spinCount % 4 === 0;
       playSpinSound(SPIN_DUR);
       flashAntenna();
       gesture = null;
       flash('is-joy', SPIN_DUR + 300);
-    });
+    };
     let wasTurning = false;
     const SVGNS = 'http://www.w3.org/2000/svg';
     const el = (tag, attrs) => {
@@ -931,12 +948,15 @@
         wheelAngle += driveV * (374 / home.width) / WHEEL_R * (180 / Math.PI);
         wheelSpins.forEach(w => { w.style.transform = `rotate(${wheelAngle}deg)`; });
         const lean = clamp(driveV * 1.3, 8);
-        const bump = -Math.abs(Math.sin(now / 45)) * Math.min(1.5, Math.abs(driveV) * 0.5);
-        svg.style.transform = `translate(${driveX}px, ${bump}px) rotate(${lean}deg)`;
-        if (goingHome && Math.abs(driveX) < 0.5 && Math.abs(driveV) < 0.1) { // parked
+        const bump = -Math.abs(Math.sin(now / 45)) * Math.min(2, Math.abs(driveV) * 0.6);
+        svg.style.transform = `translateX(${driveX}px)`; // whole scene, shadow included, slides…
+        floatG.style.transition = 'none';                  // …but only the robot leans and bumps
+        floatG.style.transform = `translateY(${bump - DRIVE_LIFT}px) rotate(${lean}deg)`;
+        if (goingHome && Math.abs(driveX) < 0.5 && Math.abs(driveV) < 0.1) { // parked: settle down, tuck wheels
           driving = false;
-          svg.style.transform = '';
-          robot.classList.remove('is-driving');
+          svg.style.transform = floatG.style.transform = floatG.style.transition = '';
+          robot.classList.replace('is-driving', 'is-landing');
+          setTimeout(() => { if (!driving) robot.classList.remove('is-landing'); }, 320);
         }
       }
 
