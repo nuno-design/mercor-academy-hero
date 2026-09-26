@@ -147,7 +147,7 @@
   }
   .nav a, .nav button { border-radius: 6px; }
   .nav a:focus-visible, .nav button:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
-  .nav__logo { display: block; width: 30px; margin-right: 10px; flex-shrink: 0; }
+  .nav__logo { display: block; width: 27px; margin-right: 10px; flex-shrink: 0; }
   .nav__logo svg { display: block; width: 100%; height: auto; }
   .nav__link {
     display: none;
@@ -185,7 +185,7 @@
   .nav__menu:hover { color: #4b5563; }
   .nav__menu svg { width: 24px; height: 24px; }
 
-  @media (min-width: 640px) { .nav__logo { width: 34px; } }
+  @media (min-width: 640px) { .nav__logo { width: 30.6px; } }
   @media (min-width: 768px) { .nav { padding: 0 32px; } }
   @media (min-width: 1024px) {
     .nav { padding: 0 56px; }
@@ -194,7 +194,7 @@
   }
 
   /* ---------- Robot ---------- */
-  .robot svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .robot svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 32% 72%; }
 
   .r-float { animation: float 4s ease-in-out infinite; }
   .r-shadow{ transform-box: view-box; transform-origin: 120px 215px; animation: shadow 4s ease-in-out infinite, shadow-in 0.8s ease 0.6s backwards; }
@@ -226,6 +226,36 @@
     60%  { opacity: 1; transform: scale(0.8) rotate(70deg); }
     100% { opacity: 0; transform: scale(0) rotate(120deg); }
   }
+
+  /* petting: happy eyes + blush (drawn by JS) */
+  .r-blush { opacity: 0; transition: opacity 0.4s; }
+  .robot.is-petted .r-blush { opacity: 1; }
+  .robot.is-petted .r-dots  { opacity: 0; }
+  .robot.is-petted .r-happy { opacity: 1; }
+
+  /* antenna poke: the ball flashes */
+  .r-ant-hit  { cursor: pointer; }
+  .r-ant-glow { opacity: 0; pointer-events: none; }
+  .robot.is-poked .r-ant-glow { animation: ant-flash 0.9s ease-out; }
+  @keyframes ant-flash {
+    0%   { opacity: 0; }
+    8%   { opacity: 1; }
+    28%  { opacity: 0.2; }
+    42%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* CTA cheer: confetti burst from the robot's head */
+  .robot { position: relative; }
+  .r-confetti { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .r-confetti i { position: absolute; display: block; border-radius: 1.5px; will-change: transform, opacity; }
+
+  /* dizzy: spiral eyes (drawn by JS) spin in place of the dots */
+  .r-swirl { opacity: 0; transition: opacity 0.2s; }
+  .robot.is-dizzy .r-swirl { opacity: 1; }
+  .robot.is-dizzy .r-swirl path { animation: swirl 0.8s linear infinite; }
+  .robot.is-dizzy .r-dots, .robot.is-dizzy .r-happy { opacity: 0; }
+  @keyframes swirl { to { transform: rotate(-360deg); } }
 
   @keyframes float {
     0%, 100% { transform: translateY(0); }
@@ -505,7 +535,7 @@
     const scheduleGesture = () => {
       setTimeout(() => {
         const now = performance.now();
-        if (!isTracking(now) && !robot.classList.contains('is-happy') && !document.hidden && spinAngle(now) === null) {
+        if (!isTracking(now) && !robot.classList.contains('is-happy') && !document.hidden && spinAngle(now) === null && !isDizzy(now) && !petting) {
           const types = Object.keys(GESTURES);
           const type = types[Math.floor(Math.random() * types.length)];
           gesture = { type, start: now, dur: GESTURES[type].dur, dir: Math.random() < 0.5 ? -1 : 1 };
@@ -517,7 +547,7 @@
     scheduleGesture();
 
     // --- small happy nod when a CTA is hovered (once per hover) ---
-    const wiggle = () => { gesture = { type: 'wiggle', start: performance.now(), dur: 900, dir: 1, keep: true }; };
+    const wiggle = () => { if (isDizzy(performance.now())) return; gesture = { type: 'wiggle', start: performance.now(), dur: 900, dir: 1, keep: true }; };
     ctas.forEach(btn => btn.addEventListener('pointerenter', wiggle));
 
     const ease = u => u * u * (3 - 2 * u);
@@ -535,6 +565,12 @@
         case 'wink':    o.r = 6 * hold(u, 0.25, 0.35); break;
         case 'wiggle':  o.p = 0.4 * Math.sin(u * Math.PI * 4) * (1 - u); o.y = 1.5 * Math.sin(u * Math.PI * 4) * (1 - u); break; // happy up-down nod
         case 'shake':   o.r = gesture.dir * 7 * Math.sin(u * Math.PI * 4) * (1 - u); break;
+        case 'dizzy': { // woozy circling: head sways and bobs out of phase, body lags behind
+          const env = hold(u, 0.08, 0.45), a = u * Math.PI * 2 * 3.2;
+          o.r = 10 * Math.sin(a) * env; o.y = 3 * Math.cos(a) * env; o.p = 0.25 * Math.cos(a) * env; o.b = 3 * Math.sin(a - 0.8) * env;
+          break;
+        }
+        case 'cheer':   o.p = -0.35 * hold(u, 0.15, 0.45); o.y = -3 * Math.sin(u * Math.PI * 3) * (1 - u); break; // look up, bob with the hop
         case 'twinkle': o.y = -5 * Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI); o.p = -0.2 * hold(u); break;
       }
       return o;
@@ -568,27 +604,234 @@
       const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; // ease-in-out
       return 2 * Math.PI * e;
     };
+    // --- spin sound: a quiet, airy swish (Web Audio, no files) that swells with the spin's
+    // speed and pans around as the head turns ---
+    let actx = null;
+    const playSpinSound = dur => {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx ??= new AC();
+      if (actx.state === 'suspended') actx.resume();
+      const t0 = actx.currentTime + 0.01, d = dur / 1000;
+      // sampled over the spin: speed (derivative of the ease-in-out, 0 → 1 → 0) and turn progress
+      const curve = (f, n = 96) => Float32Array.from({ length: n }, (_, i) => {
+        const u = i / (n - 1);
+        const v = u < 0.5 ? 4 * u * u : 4 * (1 - u) * (1 - u);
+        const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        return f(v, e);
+      });
+
+      const out = actx.createGain();
+      out.gain.value = 0.5;
+      out.connect(actx.destination);
+
+      // swish: soft band of noise, sweeping up with speed, circling left ↔ right with the head
+      const noise = actx.createBufferSource();
+      noise.buffer = actx.createBuffer(1, Math.ceil(actx.sampleRate * d), actx.sampleRate);
+      const data = noise.buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const bp = actx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.Q.value = 0.8;
+      bp.frequency.setValueCurveAtTime(curve(v => 900 + 2600 * v), t0, d);
+      const swish = actx.createGain();
+      swish.gain.setValueCurveAtTime(curve(v => 0.09 * v * v), t0, d);
+      let chain = noise.connect(bp).connect(swish);
+      if (actx.createStereoPanner) {
+        const pan = actx.createStereoPanner();
+        pan.pan.setValueCurveAtTime(curve((v, e) => 0.6 * Math.sin(e * 2 * Math.PI)), t0, d);
+        chain = chain.connect(pan);
+      }
+      chain.connect(out);
+
+      noise.start(t0); noise.stop(t0 + d);
+      noise.onended = () => out.disconnect();
+    };
+
+    // --- dizzy: three clicks in a row → spiral eyes and a woozy, circling head ---
+    const DIZZY_DUR = 2600;
+    let dizzyUntil = -Infinity, dizzyPending = false, clickStreak = 0, lastClick = -Infinity;
+    const isDizzy = now => now < dizzyUntil;
+    const swirl = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    swirl.setAttribute('class', 'r-swirl');
+    [[81.83, 103.04], [159.62, 103.04]].forEach(([cx, cy]) => { // dot-eye centres (viewBox units)
+      let d = '';
+      for (let i = 0; i <= 64; i++) {
+        const t = i / 64, a = t * 2.25 * 2 * Math.PI, r = 12.5 * t;
+        d += `${i ? 'L' : 'M'}${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+      }
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', '#F2F1FD');
+      path.setAttribute('stroke-width', '3.2');
+      path.setAttribute('stroke-linecap', 'round');
+      path.style.transformBox = 'view-box';
+      path.style.transformOrigin = `${cx}px ${cy}px`;
+      swirl.appendChild(path);
+    });
+    eyes.appendChild(swirl);
+    const startDizzy = now => {
+      dizzyUntil = now + DIZZY_DUR;
+      robot.classList.remove('is-joy');
+      robot.classList.add('is-dizzy');
+      gesture = { type: 'dizzy', start: now, dur: DIZZY_DUR, dir: 1, keep: true };
+      setTimeout(() => { robot.classList.remove('is-dizzy'); setTimeout(blink, 200); }, DIZZY_DUR - 400);
+    };
+
     robot.style.cursor = 'pointer';
-    robot.addEventListener('click', () => {
+    robot.addEventListener('click', e => {
+      if (e.target.closest('.r-ant-hit')) return; // antenna has its own poke
       const now = performance.now();
-      if (introAngle(now) !== null || spinAngle(now) !== null) return;
+      if (introAngle(now) !== null || isDizzy(now) || dizzyPending) return;
+      // clicks count toward the streak while a spin plays or shortly after one ends
+      const inStreak = now - lastClick < 1200 || now - (spinStart + SPIN_DUR) < 600;
+      clickStreak = inStreak ? clickStreak + 1 : 1;
+      lastClick = now;
+      if (clickStreak >= 3) {
+        clickStreak = 0;
+        dizzyPending = true; // kicks in once the current spin finishes (see tick)
+        return;
+      }
+      if (spinAngle(now) !== null) return;
       spinStart = now;
+      playSpinSound(SPIN_DUR);
       gesture = null;
       flash('is-joy', SPIN_DUR + 300);
     });
     let wasTurning = false;
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs) => {
+      const n = document.createElementNS(SVGNS, tag);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    };
+
+    // --- petting: slow back-and-forth strokes over the head → blush, happy eyes, lean into the hand ---
+    const blush = el('g', { class: 'r-blush', fill: '#FF9ACB', opacity: '0.75' });
+    [83.4, 155].forEach(cx => blush.appendChild(el('ellipse', { cx, cy: 124, rx: 11, ry: 4.5 })));
+    eyes.appendChild(blush);
+    let petting = false, petAmt = 0, petLean = 0;
+    let petDir = 0, petTravel = 0, petStrokes = 0, lastStroke = -Infinity, petLastX = null, petLastT = 0;
+    const toView = (x, y) => { // screen → viewBox coords
+      const r = svg.getBoundingClientRect();
+      return [(x - r.left) / r.width * 374, (y - r.top) / r.height * 361];
+    };
+    addEventListener('pointermove', e => {
+      const now = performance.now();
+      const [vx, vy] = toView(e.clientX, e.clientY);
+      if (vx < 20 || vx > 224 || vy < 30 || vy > 172) { petLastX = null; petStrokes = 0; return; } // off the head
+      if (petLastX !== null) {
+        const dx = e.clientX - petLastX, speed = Math.abs(dx) / Math.max(1, now - petLastT);
+        if (speed > 1.5) petStrokes = 0;              // swiping, not petting
+        else if (Math.abs(dx) >= 2) {
+          const dir = Math.sign(dx);
+          if (dir === petDir) petTravel += Math.abs(dx);
+          else {                                      // direction flip ends a stroke
+            if (petTravel > 12) { petStrokes = now - lastStroke < 900 ? petStrokes + 1 : 1; lastStroke = now; }
+            petDir = dir; petTravel = Math.abs(dx);
+          }
+        }
+      }
+      petLastX = e.clientX; petLastT = now;
+    }, { passive: true });
+
+    // --- poke the antenna: it springs back and forth hard and the ball flashes ---
+    const ANT_X = 121.53, ANT_Y = 12.6; // antenna ball centre (viewBox units)
+    const defs = svg.querySelector('defs');
+    const glowGrad = el('radialGradient', { id: 'r-ant-glow-g' });
+    [['0', '#fff', 1], ['0.35', '#D9D7FF', 0.85], ['1', '#8C8FFF', 0]].forEach(([offset, c, o]) =>
+      glowGrad.appendChild(el('stop', { offset, 'stop-color': c, 'stop-opacity': o })));
+    defs.appendChild(glowGrad);
+    const glow = el('g', { class: 'r-ant-glow' });
+    glow.appendChild(el('circle', { cx: ANT_X, cy: ANT_Y, r: 24, fill: 'url(#r-ant-glow-g)' }));
+    glow.appendChild(el('circle', { cx: ANT_X, cy: ANT_Y, r: 6, fill: '#fff' }));
+    const antHit = el('circle', { class: 'r-ant-hit', cx: ANT_X, cy: ANT_Y + 4, r: 22, fill: 'transparent', 'pointer-events': 'all' });
+    ant.append(glow, antHit);
+    let pokeUntil = -Infinity;
+    antHit.addEventListener('click', () => {
+      const now = performance.now();
+      if (introAngle(now) !== null) return;
+      antVel += (Math.random() < 0.5 ? -1 : 1) * 13; // flick
+      pokeUntil = now + 1400;                         // looser spring while it rings out
+      robot.classList.remove('is-poked');
+      void robot.offsetWidth;                         // restart the flash animation
+      robot.classList.add('is-poked');
+      setTimeout(() => robot.classList.remove('is-poked'), 950);
+      flash('is-blinking', 160);                      // startled blink
+    });
 
     // --- click on empty page space: a quick side-to-side head shake ---
     document.addEventListener('click', e => {
       if (e.target.closest('a, button, input, textarea, select, label, .robot')) return;
       const now = performance.now();
-      if (introAngle(now) !== null || spinAngle(now) !== null) return;
+      if (introAngle(now) !== null || spinAngle(now) !== null || isDizzy(now)) return;
       gesture = { type: 'shake', start: now, dur: 800, dir: Math.random() < 0.5 ? -1 : 1, keep: true };
     });
     const cur = { x: 0, y: 0 };
     let antAngle = 0, antVel = 0, prevRot = 0;
 
+    // --- clicking a CTA: the robot cheers — hops, looks up happy, and bursts confetti — then the link follows ---
+    const confetti = document.createElement('div');
+    confetti.className = 'r-confetti';
+    robot.appendChild(confetti);
+    const COLORS = ['#4f46e5', '#8C8FFF', '#BBB7F7', '#f56fc2', '#ffc642'];
+    const burst = () => {
+      const w = robot.clientWidth, ox = w * (121 / 374), oy = w * (361 / 374) * (40 / 361); // top of the head
+      for (let i = 0; i < 28; i++) {
+        const piece = document.createElement('i');
+        const size = 4 + Math.random() * 4, round = Math.random() < 0.35;
+        Object.assign(piece.style, {
+          left: `${ox - size / 2}px`, top: `${oy - size / 2}px`,
+          width: `${size}px`, height: `${round ? size : size * 0.45}px`,
+          background: COLORS[i % COLORS.length], borderRadius: round ? '50%' : '1.5px',
+        });
+        confetti.appendChild(piece);
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;   // fan upward
+        const dist = 60 + Math.random() * 90;
+        const dx = Math.cos(a) * dist, dy = Math.sin(a) * dist, spin = (Math.random() - 0.5) * 720;
+        piece.animate([
+          { transform: 'translate(0, 0) rotate(0deg) scale(0.4)', opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(${spin / 2}deg) scale(1)`, opacity: 1, offset: 0.45 },
+          { transform: `translate(${dx * 1.25}px, ${dy + 70}px) rotate(${spin}deg) scale(0.9)`, opacity: 0 }, // gravity pulls it back down
+        ], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)', delay: Math.random() * 80 })
+          .onfinish = () => piece.remove();
+      }
+    };
+    const cheer = () => {
+      const now = performance.now();
+      svg.animate([
+        { transform: 'translateY(0) scale(1, 1)' },
+        { transform: 'translateY(4px) scale(1.04, 0.95)', offset: 0.15 },   // crouch
+        { transform: 'translateY(-26px) scale(0.97, 1.04)', offset: 0.45 }, // hop
+        { transform: 'translateY(2px) scale(1.03, 0.97)', offset: 0.75 },   // land
+        { transform: 'translateY(0) scale(1, 1)' },
+      ], { duration: 650, easing: 'ease-out' });
+      if (!isDizzy(now) && spinAngle(now) === null) gesture = { type: 'cheer', start: now, dur: 900, dir: 1, keep: true };
+      flash('is-joy', 1100);
+      flash('is-twinkling', 1500);
+      setTimeout(burst, 120);
+    };
+    ctas.forEach(btn => btn.addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; // let new-tab clicks through
+      e.preventDefault();
+      cheer();
+      const href = btn.getAttribute('href');
+      if (href && href !== '#') setTimeout(() => location.assign(btn.href), 750);
+    }));
+
     const tick = now => {
+      if (dizzyPending && spinAngle(now) === null) { dizzyPending = false; startDizzy(now); }
+
+      // petting: on after a couple of strokes, off once the strokes stop
+      const busy = introAngle(now) !== null || spinAngle(now) !== null || isDizzy(now);
+      const petNow = !busy && petStrokes >= 2 && now - lastStroke < 900;
+      if (petNow !== petting) { petting = petNow; robot.classList.toggle('is-petted', petting); }
+      petAmt += ((petting ? 1 : 0) - petAmt) * 0.06;
+      if (petting && pointer) {
+        const r = svg.getBoundingClientRect();
+        petLean = clamp((pointer.x - (r.left + r.width * (121 / 374))) / (r.width * 0.3));
+      }
+
       let tx, ty;
       if (isTracking(now)) {
         if (gesture && !gesture.keep) gesture = null;
@@ -616,8 +859,9 @@
       // the front face travels further than the outline, everything squashes a touch,
       // the ears sit near the pivot and barely move, the antenna shortens as it leans.
       const p = cur.y + g.p, ap = Math.abs(p);
-      const rot = cur.x * 10 + g.r;
-      head.style.transform = `translate(${cur.x * 8}px, ${p * 3 + g.y}px) rotate(${rot}deg) scaleY(${1 - ap * 0.04})`;
+      const rot = cur.x * 10 + g.r + petAmt * petLean * 8; // petting: the top of the head leans into the cursor
+      const nuzzle = petAmt * (-3 + Math.sin(now / 170)); // …and nudges up against it
+      head.style.transform = `translate(${cur.x * 8}px, ${p * 3 + g.y + nuzzle}px) rotate(${rot}deg) scaleY(${1 - ap * 0.04})`;
       // the screen slides toward the head edge it's facing (≈24 units of margin on each side)
       const ia = introAngle(now), sa = spinAngle(now);
       // during a click spin, start from wherever the gaze currently points so there's no jump
@@ -662,7 +906,7 @@
 
       // antenna: damped spring that lags behind head rotation
       antVel += (-(rot - prevRot) * 26 - antAngle) * 0.12;
-      antVel *= 0.82;
+      antVel *= now < pokeUntil ? 0.93 : 0.82;
       antAngle += antVel;
       prevRot = rot;
       ant.style.transform = `translateY(${p * 2}px) rotate(${antAngle}deg) scaleY(${1 - ap * 0.15})`;
